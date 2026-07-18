@@ -1,0 +1,7 @@
+# Mission Learning Path
+
+This suite is a training campaign for the Keyrail API key portal. You are not just reading; you are tracing, annotating, predicting behavior, reviewing hypothetical changes, and debugging against real files. The app uses Next.js App Router pages and API routes, React Query hooks, Zod validation, service-layer business rules, repository-layer Prisma access, and PostgreSQL models (`package.json:16-35`, `src/app/layout.tsx:1-21`, `src/hooks/useApiKeys.ts:1-59`, `src/lib/validation/apiKeySchemas.ts:1-52`, `src/services/apiKeyService.ts:1-329`, `src/repositories/apiKeyRepository.ts:1-192`, `prisma/schema.prisma:1-143`).
+
+Recommended pacing: do 1-2 junior missions per sitting, 1 mid-level mission per sitting, and 1 senior mission only when you can write notes while tracing. For each Socratic checkpoint, answer first, then use the self-grading rubric immediately. This differs from normal documentation because every mission asks you to do something with the code: trace a route, annotate a component, predict a failure, or review a change.
+
+The domain analogy: Keyrail is an organization-scoped key cabinet. Components are the counter, hooks are request slips, API routes are intake windows, services are policy officers, repositories are vault runners, and Prisma is the ledger (`src/components/api-keys/ApiKeyListScreen.tsx:18-55`, `src/hooks/useApiKeys.ts:25-59`, `src/app/api/orgs/[orgId]/api-keys/route.ts:14-32`, `src/services/apiKeyService.ts:70-329`, `src/repositories/apiKeyRepository.ts:48-192`, `prisma/schema.prisma:81-143`).

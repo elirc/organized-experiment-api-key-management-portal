@@ -1,0 +1,143 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum PlatformRole {
+  USER
+  PLATFORM_ADMIN
+}
+
+enum OrganizationRole {
+  OWNER
+  ADMIN
+  AUDITOR
+  DEVELOPER
+}
+
+enum ApiKeyStatus {
+  ACTIVE
+  REVOKED
+}
+
+enum ApiScope {
+  READ_EVENTS
+  WRITE_EVENTS
+  MANAGE_WEBHOOKS
+  MANAGE_API_KEYS
+  READ_AUDIT_LOGS
+}
+
+enum AuditAction {
+  LOGIN_SUCCEEDED
+  KEY_CREATED
+  KEY_ROTATED
+  KEY_REVOKED
+  KEY_CONFIGURATION_UPDATED
+}
+
+model User {
+  id            String                   @id @default(cuid())
+  email         String                   @unique
+  name          String
+  platformRole  PlatformRole             @default(USER)
+  memberships   OrganizationMembership[]
+  createdKeys   ApiKey[]                 @relation("CreatedApiKeys")
+  rotatedKeys   ApiKeyRotation[]         @relation("RotatedKeys")
+  auditEntries  AuditLog[]               @relation("ActorAuditLogs")
+  createdAt     DateTime                 @default(now())
+  updatedAt     DateTime                 @updatedAt
+}
+
+model Organization {
+  id          String                   @id @default(cuid())
+  slug        String                   @unique
+  name        String
+  memberships OrganizationMembership[]
+  apiKeys     ApiKey[]
+  auditLogs   AuditLog[]
+  createdAt   DateTime                 @default(now())
+  updatedAt   DateTime                 @updatedAt
+}
+
+model OrganizationMembership {
+  id             String           @id @default(cuid())
+  organizationId String
+  userId         String
+  role           OrganizationRole
+  joinedAt       DateTime         @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, userId])
+  @@index([userId, organizationId])
+}
+
+model ApiKey {
+  id                String         @id @default(cuid())
+  organizationId    String
+  name              String
+  description       String?
+  prefix            String
+  secretHash        String
+  status            ApiKeyStatus   @default(ACTIVE)
+  scopes            ApiScope[]
+  requestsPerWindow Int
+  windowSeconds     Int
+  lastUsedAt        DateTime?
+  expiresAt         DateTime?
+  lastRotatedAt     DateTime       @default(now())
+  createdById       String
+  updatedById       String
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
+
+  organization Organization    @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  createdBy    User            @relation("CreatedApiKeys", fields: [createdById], references: [id], onDelete: Restrict)
+  rotations    ApiKeyRotation[]
+  auditLogs    AuditLog[]
+
+  // ⚠️ SENIOR NOTE: `organizationId` is load-bearing for tenant isolation; if route or repo code stops binding it on reads and writes, credential metadata leaks across orgs.
+  @@unique([id, organizationId])
+  @@index([organizationId, status, updatedAt(sort: Desc)])
+}
+
+model ApiKeyRotation {
+  id                 String   @id @default(cuid())
+  apiKeyId           String
+  rotatedById        String
+  previousPrefix     String
+  previousSecretHash String
+  reason             String?
+  createdAt          DateTime @default(now())
+
+  apiKey     ApiKey @relation(fields: [apiKeyId], references: [id], onDelete: Cascade)
+  rotatedBy  User   @relation("RotatedKeys", fields: [rotatedById], references: [id], onDelete: Restrict)
+
+  @@index([apiKeyId, createdAt(sort: Desc)])
+}
+
+model AuditLog {
+  id             String      @id @default(cuid())
+  organizationId String
+  actorUserId    String?
+  apiKeyId       String?
+  action         AuditAction
+  targetType     String
+  targetId       String
+  summary        String
+  metadata       Json?
+  occurredAt     DateTime    @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  actor        User?        @relation("ActorAuditLogs", fields: [actorUserId], references: [id], onDelete: SetNull)
+  apiKey       ApiKey?      @relation(fields: [apiKeyId], references: [id], onDelete: SetNull)
+
+  @@index([organizationId, occurredAt(sort: Desc)])
+  @@index([apiKeyId, occurredAt(sort: Desc)])
+}
