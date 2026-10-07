@@ -8,7 +8,7 @@ Scores use 1 as weak and 5 as strong.
 - TypeScript discipline: 4/5. Shared response types, auth types, Prisma enums, and Zod schemas are strong; the gap is that service return types are mostly inferred and not explicitly exported as contracts (`src/types/api.ts:1-113`, `src/types/auth.ts:1-21`, `src/lib/validation/apiKeySchemas.ts:1-52`, `src/services/apiKeyService.ts:70-329`).
 - Separation of concerns: 4/5. Routes validate/delegate, services decide, repositories query, hooks fetch, and components render; `KeyDetailScreen` is the one component that mixes several lifecycle interactions and could eventually split (`src/app/api/orgs/[orgId]/api-keys/route.ts:14-32`, `src/services/apiKeyService.ts:70-329`, `src/repositories/apiKeyRepository.ts:48-192`, `src/hooks/useApiKeyDetails.ts:31-70`, `src/components/api-keys/KeyDetailScreen.tsx:19-181`).
 - Testability: 3/5. Boundary tests exist, but there are no component tests, no integration tests against a test database, and no direct tests for create/rotate transaction audit coupling (`tests/validation-boundary.test.ts:5-20`, `tests/data-isolation.test.ts:5-27`, `tests/auth-permissions.test.ts:19-44`, `tests/state-transition.test.ts:20-58`, `src/services/apiKeyService.ts:118-149`, `src/services/apiKeyService.ts:284-313`).
-- Maintainability: 4/5. File responsibilities are clear, comments identify ownership, and patterns repeat consistently; missing setup docs and no root README reduce onboarding quality (`src/components/api-keys/ApiKeyListScreen.tsx:3-8`, `src/services/apiKeyService.ts:1-6`, `package.json:5-15`, `.env.example:1-3`).
+- Maintainability: 4/5. File responsibilities are clear, comments identify ownership, and patterns repeat consistently; missing setup docs, no root README, and no `.env.example` in this export reduce onboarding quality (`src/components/api-keys/ApiKeyListScreen.tsx:3-8`, `src/services/apiKeyService.ts:1-6`, `package.json:5-15`, `src/lib/env.ts:9-13`).
 - Security posture: 3/5. Strong tenant binding, signed HTTP-only cookies, server-side permission checks, and audit logs are present; production gaps include demo login without password/IdP, no CSRF token pattern for cookie-auth mutations, and plain SHA-256 hashing for generated secrets (`src/repositories/apiKeyRepository.ts:75-82`, `src/lib/auth/session.ts:37-89`, `src/lib/auth/permissions.ts:20-68`, `src/services/apiKeyService.ts:118-149`, `src/components/api-keys/LoginForm.tsx:28-63`, `src/lib/security/apiKeys.ts:18-33`).
 - Performance: 3/5. React Query stale time and disabled window refetch avoid some churn; list queries are sorted and indexed, but search uses case-insensitive contains and no pagination (`src/components/providers/QueryProvider.tsx:15-20`, `src/repositories/apiKeyRepository.ts:49-72`, `prisma/schema.prisma:106-107`).
 
@@ -89,7 +89,7 @@ export type UpdateApiKeyInput = z.infer<typeof updateApiKeySchema>; // Avoid dup
 
 ## Testing Assessment And One Runnable Test
 
-Existing tests cover validation failure, tenant binding, auth error response, and revoked-key conflict (`tests/validation-boundary.test.ts:5-20`, `tests/data-isolation.test.ts:5-27`, `tests/auth-permissions.test.ts:19-44`, `tests/state-transition.test.ts:20-58`). A risky untested behavior is that session verification rejects tampered signed cookies. Add this as `tests/session-signature.test.ts`:
+Existing tests cover validation failure, tenant binding, auth error response, and revoked-key conflict (`tests/validation-boundary.test.ts:5-20`, `tests/data-isolation.test.ts:5-27`, `tests/auth-permissions.test.ts:19-44`, `tests/state-transition.test.ts:20-58`). A risky untested behavior is that session verification rejects tampered signed cookies. The following is a **proposed new file** `tests/session-signature.test.ts` (it does not exist in the repo yet). Two caveats verified by reading the imports: `src/lib/auth/session.ts:11` imports `env`, and `src/lib/env.ts:15-19` calls `envSchema.parse(...)` at module load, so this test throws on import unless `DATABASE_URL` (a valid URL) and a 32+ character `SESSION_SECRET` are set in the shell, or you add `vi.mock("@/lib/env", () => ({ env: { SESSION_SECRET: "x".repeat(32) } }))`; `session.ts:13` also imports the Prisma client, so `npm run prisma:generate` must have run. Not run here (needs deps); a dependency-free equivalent of the same assertions was run — see `docs/learning/testing-rationale.md`.
 
 ```ts
 import { describe, expect, it } from "vitest";
@@ -130,7 +130,7 @@ Do not modify production code. Use these as review/debug drills.
 
 ## Git History Learning Exercise
 
-No `.git` directory is present in this workspace, so actual history cannot be inspected (`git status` returned "not a git repository"). Practice with these realistic commit messages:
+This repository now has git history, but only a single import commit ("Import api-key-management-portal from Organized Desktop"; checked with `git log --oneline`), so the original evolution of the code is still not recoverable from history. Practice with these realistic (invented, not real) commit messages:
 
 1. `Add org-scoped API key repository queries`: implies tenant isolation became a deliberate persistence rule (`src/repositories/apiKeyRepository.ts:49-82`).
 2. `Introduce signed session cookie wrapper`: implies auth moved out of route files into reusable session helpers (`src/lib/auth/session.ts:31-101`, `src/lib/auth/withAuth.ts:19-30`).
@@ -140,7 +140,7 @@ No `.git` directory is present in this workspace, so actual history cannot be in
 
 ## If I Owned This Codebase
 
-- Add root setup README or Docker Compose for PostgreSQL: effort S, impact high, because `.env.example` names a database but no database startup path was found (`.env.example:1-3`, `package.json:12-14`).
+- Add root setup README or Docker Compose for PostgreSQL: effort S, impact high, because `src/lib/env.ts:10` requires a `DATABASE_URL` but no `.env.example` and no database startup path ship in this export (`src/lib/env.ts:9-13`, `package.json:12-14`).
 - Add pagination/filtering for keys and target-filtered audit logs: effort M, impact high for scale (`src/repositories/apiKeyRepository.ts:49-72`, `src/repositories/auditLogRepository.ts:29-46`).
 - Add production authentication plan: effort L, impact critical, because current login is demo email/org selection (`src/components/api-keys/LoginForm.tsx:28-63`, `src/services/sessionService.ts:35-76`).
 - Add CSRF protection for cookie-auth mutating routes: effort M, impact high (`src/lib/auth/session.ts:79-89`, `src/app/api/orgs/[orgId]/api-keys/route.ts:26-32`).

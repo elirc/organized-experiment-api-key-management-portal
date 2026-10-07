@@ -2,21 +2,22 @@
 
 ## Setup And Run
 
-The repo exposes scripts for development, build, start, lint, test, Prisma generate/migrate, and seed (`package.json:5-15`). It expects PostgreSQL through `DATABASE_URL`, a long `SESSION_SECRET`, and `NEXT_PUBLIC_APP_NAME` (`.env.example:1-3`, `src/lib/env.ts:9-19`). The Prisma schema uses a PostgreSQL datasource (`prisma/schema.prisma:5-8`).
+The repo exposes scripts for development, build, start, lint, test, Prisma generate/migrate, and seed (`package.json:5-15`). It expects PostgreSQL through `DATABASE_URL`, a long `SESSION_SECRET`, and `NEXT_PUBLIC_APP_NAME` (`src/lib/env.ts:9-19`). The Prisma schema uses a PostgreSQL datasource (`prisma/schema.prisma:5-8`). Note: this export contains **no** `.env.example` (it is not tracked; `.gitignore` would allow it via `!.env.example`, but the file is absent), so the env schema in `src/lib/env.ts:9-13` is the only source of truth for variable names.
 
 Reconstructed local setup:
 
 ```bash
 npm install
-cp .env.example .env
-# edit DATABASE_URL and SESSION_SECRET in .env
+# create .env by hand (no .env.example is shipped) with:
+#   DATABASE_URL=postgresql://...   (must parse as a URL, src/lib/env.ts:10)
+#   SESSION_SECRET=<32+ chars>      (src/lib/env.ts:11)
 npm run prisma:generate
 npm run prisma:migrate
 npm run db:seed
 npm run dev
 ```
 
-Seed data creates Acme and Globex organizations, demo users, memberships, and a starter API key; the seed prints the starter secret once (`prisma/seed.ts:13-96`). Missing setup gap: there is no root README or Docker Compose file discovered for starting PostgreSQL, so database startup must be supplied by the developer environment (`package.json:1-37`, `.env.example:1-3`).
+Seed data creates Acme and Globex organizations, demo users, memberships, and a starter API key; the seed prints the starter secret once (`prisma/seed.ts:13-96`). Caveat: the starter key is upserted with `update: {}` (`prisma/seed.ts:77-79`), so on a second `npm run db:seed` the script prints a *freshly generated* secret (`prisma/seed.ts:75`, `prisma/seed.ts:96`) that was never stored — only the secret from the very first seed run matches the stored hash. Missing setup gap: there is no root README, `.env.example`, or Docker Compose file in this export for starting PostgreSQL, so database startup must be supplied by the developer environment (`package.json:1-37`, `src/lib/env.ts:9-13`).
 
 ## Folder Orientation
 
@@ -49,7 +50,7 @@ import { env } from "@/lib/env"; // Reads validated app name for metadata. src/a
 
 export const metadata = {
   title: `${env.NEXT_PUBLIC_APP_NAME} | API Key Portal`, // Uses env defaults/validation. src/app/layout.tsx:8-10
-  description: "Production-style API key management portal..." // Describes scopes, rotation, rate limits, audit logs. src/app/layout.tsx:10
+  description: "Production-style API key management portal with scopes, rotation, rate limits, and audit logs." // Describes scopes, rotation, rate limits, audit logs. src/app/layout.tsx:10
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
@@ -66,7 +67,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
 Backend route:
 
 ```ts
-export const GET = withAuth<{ orgId: string }>(async (request, { params, actor }) => { // Auth resolves actor before business logic. src/app/api/orgs/[orgId]/api-keys/route.ts:14
+export const GET = withAuth<{ orgId: string }>(async (request: NextRequest, { params, actor }) => { // Auth resolves actor before business logic. src/app/api/orgs/[orgId]/api-keys/route.ts:14
   const { orgId } = await params; // The org id comes from the App Router path. src/app/api/orgs/[orgId]/api-keys/route.ts:15
   const filters = listApiKeysQuerySchema.parse({ // Query params are validated, not trusted. src/app/api/orgs/[orgId]/api-keys/route.ts:16-19
     status: request.nextUrl.searchParams.get("status") ?? undefined,
@@ -160,7 +161,7 @@ export const POST = withRouteHandling(async (request: NextRequest) => { // Share
 List/create route:
 
 ```ts
-export const POST = withAuth<{ orgId: string }>(async (request, { params, actor }) => { // Protected route gets actor. src/app/api/orgs/[orgId]/api-keys/route.ts:26
+export const POST = withAuth<{ orgId: string }>(async (request: NextRequest, { params, actor }) => { // Protected route gets actor. src/app/api/orgs/[orgId]/api-keys/route.ts:26
   const { orgId } = await params; // Tenant comes from URL. src/app/api/orgs/[orgId]/api-keys/route.ts:27
   const input = createApiKeySchema.parse(await request.json()); // Server-side shape and limits. src/app/api/orgs/[orgId]/api-keys/route.ts:28
   const created = await apiKeyService.createApiKey(actor, orgId, input); // Business rules. src/app/api/orgs/[orgId]/api-keys/route.ts:29
@@ -171,7 +172,7 @@ export const POST = withAuth<{ orgId: string }>(async (request, { params, actor 
 Rotate route:
 
 ```ts
-export const POST = withAuth<{ orgId: string; keyId: string }>(async (request, { params, actor }) => { // Requires org and key. src/app/api/orgs/[orgId]/api-keys/[keyId]/rotate/route.ts:14
+export const POST = withAuth<{ orgId: string; keyId: string }>(async (request: NextRequest, { params, actor }) => { // Requires org and key. src/app/api/orgs/[orgId]/api-keys/[keyId]/rotate/route.ts:14
   const { orgId, keyId } = await params; // Both ids flow to service. src/app/api/orgs/[orgId]/api-keys/[keyId]/rotate/route.ts:15
   const input = rotateApiKeySchema.parse(await request.json()); // Optional reason is still validated. src/app/api/orgs/[orgId]/api-keys/[keyId]/rotate/route.ts:16
   const rotated = await apiKeyService.rotateApiKey(actor, orgId, keyId, input.reason); // Permission, status, transaction, audit. src/app/api/orgs/[orgId]/api-keys/[keyId]/rotate/route.ts:18

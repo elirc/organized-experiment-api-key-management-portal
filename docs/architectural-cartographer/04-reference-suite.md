@@ -5,7 +5,7 @@
 Day one path:
 
 1. Read scripts and dependencies (`package.json:5-35`).
-2. Configure `.env` from `.env.example` and use a long `SESSION_SECRET` because env validation requires at least 32 characters (`.env.example:1-3`, `src/lib/env.ts:9-19`).
+2. Create `.env` by hand (no `.env.example` ships in this export) with `DATABASE_URL` and a long `SESSION_SECRET`, because env validation requires a URL and at least 32 characters (`src/lib/env.ts:9-19`).
 3. Run Prisma generate/migrate/seed using scripts (`package.json:12-14`).
 4. Start the Next app with `npm run dev` (`package.json:6`).
 5. Log in with seeded Acme demo users created by the seed file (`prisma/seed.ts:32-73`, `src/components/api-keys/LoginForm.tsx:28-33`).
@@ -27,7 +27,7 @@ System boundaries:
 
 Technical debt register:
 
-- No discovered root README or Docker Compose database setup; setup is reconstructed from scripts/env/seed (`package.json:5-15`, `.env.example:1-3`, `prisma/seed.ts:1-106`).
+- No root README, `.env.example`, or Docker Compose database setup in this export; setup is reconstructed from scripts/env schema/seed (`package.json:5-15`, `src/lib/env.ts:9-13`, `prisma/seed.ts:1-106`).
 - Production auth is not implemented; demo login proves membership but not password/IdP identity (`src/components/api-keys/LoginForm.tsx:28-63`, `src/services/sessionService.ts:35-76`).
 - No explicit CSRF token pattern appears around cookie-authenticated mutating routes (`src/lib/auth/session.ts:79-89`, `src/app/api/orgs/[orgId]/api-keys/route.ts:26-32`, `src/app/api/orgs/[orgId]/api-keys/[keyId]/route.ts:20-32`).
 - Key list lacks pagination; audit log list is capped but key-detail audit filtering happens client-side (`src/repositories/apiKeyRepository.ts:49-72`, `src/repositories/auditLogRepository.ts:29-46`, `src/components/api-keys/KeyDetailScreen.tsx:178`).

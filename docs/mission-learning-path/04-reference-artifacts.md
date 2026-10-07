@@ -4,13 +4,13 @@
 **Time Estimate:** 90 minutes  
 **Goal:** Turn active training into reusable workflow references.  
 **The Concept:** Documentation is a reusable map through the key facility; it should help someone act safely, not just admire the architecture.  
-**Design Intent Before You Read the Code:** The action references below are grounded in scripts, env, pages, hooks, routes, services, repositories, schema, and tests (`package.json:5-35`, `.env.example:1-3`, `src/app/orgs/[orgId]/keys/page.tsx:1-16`, `src/hooks/useApiKeys.ts:1-59`, `src/app/api/orgs/[orgId]/api-keys/route.ts:1-32`, `src/services/apiKeyService.ts:1-329`, `src/repositories/apiKeyRepository.ts:1-192`, `prisma/schema.prisma:1-143`, `tests/data-isolation.test.ts:1-27`).  
+**Design Intent Before You Read the Code:** The action references below are grounded in scripts, env, pages, hooks, routes, services, repositories, schema, and tests (`package.json:5-35`, `src/lib/env.ts:9-13`, `src/app/orgs/[orgId]/keys/page.tsx:1-16`, `src/hooks/useApiKeys.ts:1-59`, `src/app/api/orgs/[orgId]/api-keys/route.ts:1-32`, `src/services/apiKeyService.ts:1-329`, `src/repositories/apiKeyRepository.ts:1-192`, `prisma/schema.prisma:1-143`, `tests/data-isolation.test.ts:1-27`).  
 **Find It In The Code:** Use these references while actively changing code.
 
 ## Doc 1: Junior Onboarding Checklist
 
 - Install dependencies and use scripts from `package.json` (`package.json:5-35`).
-- Copy env values from `.env.example` and provide a long session secret (`.env.example:1-3`, `src/lib/env.ts:9-19`).
+- Create `.env` by hand (this export ships no `.env.example`) with `DATABASE_URL` and a 32+ character session secret (`src/lib/env.ts:9-19`).
 - Generate Prisma client, migrate, seed, and start dev server (`package.json:12-14`, `package.json:6`).
 - First PR checklist: identify route, hook, service, repository, schema, and test impact before coding (`src/hooks/useApiKeys.ts:25-59`, `src/app/api/orgs/[orgId]/api-keys/route.ts:14-32`, `src/services/apiKeyService.ts:70-329`, `src/repositories/apiKeyRepository.ts:48-192`, `prisma/schema.prisma:1-143`, `tests/validation-boundary.test.ts:5-20`).
 
@@ -49,7 +49,7 @@ Navigate from user action to persistence: page -> component -> hook -> `fetchJso
 
 ## Doc 6: Senior Ownership Notes
 
-Monitor tenant isolation, audit completeness, auth strength, cache invalidation, and query growth (`src/repositories/apiKeyRepository.ts:49-192`, `src/services/apiKeyService.ts:118-313`, `src/lib/auth/session.ts:31-101`, `src/hooks/useApiKeyDetails.ts:47-67`, `src/repositories/auditLogRepository.ts:29-46`). Improve production auth, CSRF, pagination, test depth, and setup docs (`src/components/api-keys/LoginForm.tsx:28-63`, `src/lib/auth/session.ts:79-89`, `src/repositories/apiKeyRepository.ts:49-72`, `tests/validation-boundary.test.ts:5-20`, `.env.example:1-3`).
+Monitor tenant isolation, audit completeness, auth strength, cache invalidation, and query growth (`src/repositories/apiKeyRepository.ts:49-192`, `src/services/apiKeyService.ts:118-313`, `src/lib/auth/session.ts:31-101`, `src/hooks/useApiKeyDetails.ts:47-67`, `src/repositories/auditLogRepository.ts:29-46`). Improve production auth, CSRF, pagination, test depth, and setup docs (`src/components/api-keys/LoginForm.tsx:28-63`, `src/lib/auth/session.ts:79-89`, `src/repositories/apiKeyRepository.ts:49-72`, `tests/validation-boundary.test.ts:5-20`, `src/lib/env.ts:9-13` — no `.env.example` ships in this export).
 
 ## Doc 7: Interview Walkthrough
 
